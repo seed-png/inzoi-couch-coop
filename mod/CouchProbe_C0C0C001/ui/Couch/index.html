@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Couch</title>
+<link rel="stylesheet" href="coui://inzoi/mod/inzoi-fonts.css">
+<style>
+* { pointer-events: none; margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; font-family: var(--inzoi-font-ui); color: #fff; font-size: 1.9vh; }
+#half { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; display: none; }
+.glass { background: rgba(28,32,38,0.78); border-radius: 1.4vh; }
+.place { position: absolute; top: 2.2vh; width: 25%; text-align: center; font-size: 2vh; font-weight: bold; text-shadow: 0 0 0.6vh rgba(0,0,0,0.8); white-space: nowrap; display: none; }
+#place1 { left: 11%; } #place { right: 11%; }
+.frame { position: absolute; top: 1.67vh; width: 16.95vh; height: 16.95vh; border: 0.3vh solid rgba(28,32,38,0.85); border-radius: 0.6vh; display: none; }
+#frame1 { left: 1.67vh; } #frame2 { right: 1.67vh; }
+#aim { position: absolute; left: 50%; top: 50%; width: 2.2vh; height: 2.2vh; margin: -1.1vh; border: 0.25vh solid #fff; border-radius: 50%; display: none; }
+#target { position: absolute; left: 50%; top: 53%; padding: 0.6vh 1.4vh; transform: translateX(-50%); white-space: nowrap; flex-direction: row; align-items: center; display: none; }
+.me { position: absolute; bottom: 2vh; padding: 1vh 1.4vh; display: none; }
+#left { left: 1.7vh; } #right { right: 1.7vh; }
+.tools { position: absolute; left: 0; top: -8.7vh; height: 4.2vh; display: flex; flex-direction: row; }
+.tool { position: relative; width: 4.2vh; height: 4.2vh; margin-right: 0.6vh; border-radius: 2.1vh; background: rgba(28,32,38,0.78); border: 0.2vh solid rgba(255,255,255,0.35); }
+.tool svg { position: absolute; left: 0.2vh; top: 0.2vh; width: 3.4vh; height: 3.4vh; }
+.tool.off { opacity: 0.4; } .tool.wide { width: 8.6vh; } .tool.hope { width: 9.6vh; }
+.left { position: absolute; left: 4vh; top: 1vh; font-size: 1.45vh; white-space: nowrap; }
+.switch { position: absolute; left: 4.4vh; top: 1vh; width: 3.2vh; height: 1.8vh; border-radius: 0.9vh; background: rgba(255,255,255,0.25); }
+.switch.on { background: #4aa8ff; } .dot { position: absolute; left: 0.2vh; top: 0.2vh; width: 1.4vh; height: 1.4vh; border-radius: 0.7vh; background: #fff; } .switch.on .dot { left: 1.6vh; }
+.chips { position: absolute; left: 0; top: -3.7vh; height: 3vh; display: flex; flex-direction: row; }
+.chip { display: flex; flex-direction: row; align-items: center; height: 3vh; padding: 0 1.2vh; margin-right: 0.6vh; border-radius: 1.6vh; font-size: 1.45vh; white-space: nowrap; background: rgba(28,32,38,0.78); border: 0.2vh solid rgba(255,255,255,0.35); }
+.chip.positive { border-color: #7be08a; } .chip.negative { border-color: #ff6b6b; }
+.chip span { opacity: 0.7; margin-left: 0.6vh; }
+.who { display: flex; flex-direction: row; align-items: baseline; }
+.name { font-size: 2vh; font-weight: bold; }
+.mood { opacity: 0.8; margin-left: 1vh; font-size: 1.5vh; }
+.doing { margin-left: 1.4vh; font-size: 1.5vh; max-width: 30vh; overflow: hidden; white-space: nowrap; }
+.line { display: flex; flex-direction: row; margin-top: 0.7vh; align-items: center; }
+.need, .slot { position: relative; width: 4.6vh; height: 4.6vh; margin-right: 0.6vh; }
+.slot { width: 4.2vh; height: 4.2vh; border-radius: 50%; background: rgba(255,255,255,0.13); }
+.slot.now { background: #4aa8ff; }
+.gap { width: 0.2vh; height: 3.6vh; margin: 0 1.1vh 0 0.5vh; background: rgba(255,255,255,0.25); }
+.need svg, .slot svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#keys { position: absolute; right: 1.7vh; bottom: 23.5vh; padding: 1vh 1.6vh; font-size: 1.6vh; }
+.key { display: flex; flex-direction: row; align-items: center; margin: 0.4vh 0; }
+.cap { min-width: 2.7vh; height: 2.7vh; line-height: 2.7vh; padding: 0 0.6vh; margin-right: 1vh; text-align: center; font-weight: bold; font-size: 1.5vh; background: #fff; color: #20242a; border-radius: 1.4vh; }
+#menu { position: absolute; left: 50%; top: 46%; width: 50vh; transform: translate(-50%,-50%); padding: 1.6vh; display: none; }
+#title { font-size: 2.2vh; font-weight: bold; margin: 0 0 1vh 0.6vh; }
+#rows { width: 100%; }
+.row { font-size: 1.75vh; padding: 0.85vh 1.2vh; border-radius: 0.9vh; margin-bottom: 0.3vh; white-space: nowrap; overflow: hidden; }
+.row.on { background: #4aa8ff; }
+#count { font-size: 1.5vh; opacity: 0.7; margin: 0.6vh 0 0 0.6vh; }
+#wheel { position: absolute; left: 50%; top: 48%; width: 46vh; height: 46vh; margin: -23vh 0 0 -23vh; display: none; }
+#slices { position: absolute; left: 0; top: 0; width: 46vh; height: 46vh; }
+#wheel svg { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#hub { position: absolute; left: 0; top: 50%; width: 100%; margin-top: -2.6vh; text-align: center; }
+#hubname { font-size: 1.6vh; opacity: 0.75; } #hubpick { font-size: 2.4vh; font-weight: bold; }
+.sign { min-width: 2.2vh; height: 2.2vh; line-height: 2.2vh; padding: 0 0.5vh; text-align: center; font-weight: bold; font-size: 1.25vh; background: #fff; color: #20242a; border-radius: 1.1vh; }
+.sign.corner { position: absolute; right: -0.7vh; top: -0.7vh; } .sign.inrow { margin-top: 1vh; } .sign.inline { margin-left: 1vh; } .sign.first { margin-left: 0; margin-right: 0.8vh; }
+#gone { position: absolute; left: 50%; top: 40%; width: 40vh; margin-left: -20vh; padding: 2vh 0 1.8vh; display: none; flex-direction: column; align-items: center; }
+#gonewhat { font-size: 2.6vh; font-weight: bold; margin-bottom: 1.4vh; } .gonerow { display: flex; flex-direction: row; align-items: center; margin-top: 0.7vh; font-size: 1.7vh; } .gonerow .sign { margin-right: 1vh; }
+#viewsign { position: absolute; right: 1vh; top: 17.6vh; display: none; }
+#help { position: absolute; left: 0; bottom: 23.5vh; width: 100%; display: none; }
+#cardhelp { position: absolute; left: 21.5vh; bottom: 73.8vh; display: none; } #cardhelp .row { display: flex; flex-direction: row; align-items: center; font-size: 1.6vh; text-shadow: 0 0 0.6vh rgba(0,0,0,0.9); } #cardhelp .word { margin: 0 2vh 0 0.8vh; }
+#helprow { display: flex; flex-direction: row; justify-content: center; align-items: center; font-size: 1.6vh; text-shadow: 0 0 0.6vh rgba(0,0,0,0.9); }
+#helprow .word { margin: 0 2vh 0 0.8vh; }
+#undo { position: absolute; left: 26.2%; bottom: 31.6vh; display: none; } #undo .line2 { display: flex; flex-direction: row; align-items: center; font-size: 1.6vh; text-shadow: 0 0 0.6vh rgba(0,0,0,0.9); } #undo svg { width: 2.4vh; height: 2.4vh; } #undo .word { margin-left: 0.9vh; white-space: nowrap; }
+</style></head><body>
+<div id="half">
+  <div id="aim"></div><div id="target" class="glass"></div>
+  <div id="gone" class="glass"><div id="gonewhat"></div><div class="gonerow" id="gonein"><div class="sign">A</div><div>Choose what they do there</div></div><div class="gonerow"><div class="sign">LB</div><div>Play another Zoi</div></div><div class="gonerow"><div class="sign">▼</div><div>Plan what they do next</div></div></div>
+  <div id="keys" class="glass"></div><div id="viewsign" class="sign">View</div>
+  <div id="cardhelp"><div class="row"><div class="sign">LB</div><div class="sign inline">RB</div><div class="word">Pages</div><div class="sign">LS</div><div class="word">Scroll</div><div class="sign">B</div><div class="word">Close</div></div></div>
+  <div id="help"><div id="helprow"><div class="sign">A</div><div class="word">Choose</div><div class="sign" id="backsign">B</div><div class="word">Back</div></div></div>
+  <div id="wheel"><div id="slices"></div><div id="hub"><div id="hubname"></div><div id="hubpick"></div></div></div>
+  <div id="menu" class="glass"><div id="title"></div><div id="rows"></div><div id="count"></div></div>
+</div>
+<div id="place1" class="place"></div><div id="place" class="place"></div><div id="frame1" class="frame"></div><div id="frame2" class="frame"></div>
+<div id="undo"><div class="line2"><svg viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="rgba(255,255,255,0.35)"/><path d="M15 9h7v6h-7z" fill="#fff"/></svg><div class="word">Undo (hold: Redo)</div></div></div>
+<div id="left" class="me glass"></div><div id="right" class="me glass"></div>
+<script src="coui://inzoi/cohtml.js"></script>
+<script src="coui://inzoi/mod/inzoi-sdk.js"></script>
+<script src="app.js"></script>
+</body></html>

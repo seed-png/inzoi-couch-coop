@@ -1,0 +1,8 @@
+{
+  "apps": [
+    {
+      "name": "Couch",
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Couch",
+  "version": "0.1.0",
+  "description": "Player 2's half",
+  "author": "",
+  "entry": "index.html",
+  "user_hideable": false,
+  "display": {
+    "width": 1920,
+    "height": 1080,
+    "transparent": true,
+    "input_policy": "overlay"
+  },
+  "triggers": [
+    {
+      "id": "hud",
+      "type": "game_mode",
+      "mode": ["TopView", "ShoulderView", "Vehicle", "Photo", "FreeCamera", "Map", "Build"],
+      "action": "show"
+    }
+  ]
+}

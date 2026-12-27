@@ -1,0 +1,12 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.0.1",
+	"FriendlyName": "Couch Probe",
+	"Description": "Test for couch co-op",
+	"Category": "UGC",
+	"CreatedBy": "local",
+	"CanContainContent": true,
+	"Installed": false,
+	"ModCode": "C0C0C001"
+}

@@ -1,0 +1,28 @@
+{
+  "FriendlyName": "Couch Co-op",
+  "ProjectName": "CouchProbe_C0C0C001",
+  "Description": "Test for couch co-op",
+  "Author": "local",
+  "Version": "0.0.1",
+  "Url": "",
+  "Dependencies": [],
+  "Assets": [],
+  "Maps": [],
+  "NonAssets": [
+    "/lua/lua_manifest.json",
+    "/lua/B1/Main.lua",
+    "/lua/B1/Shared.lua",
+    "/lua/B1/Zoi.lua",
+    "/lua/B2/Main.lua",
+    "/lua/B2/Zoi.lua",
+    "/ui/uimod_apps.json",
+    "/ui/Couch/uimod_manifest.json",
+    "/ui/Couch/index.html",
+    "/ui/Couch/app.js"
+  ],
+  "FileChecksums": [],
+  "bEnable": true,
+  "Protected": [],
+  "LoadOrder": 100,
+  "ValidationError": ""
+}
