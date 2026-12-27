@@ -747,6 +747,54 @@ function shared.smart(coop)
         end
     end)
 end
+-- a plain engine controller for player 2: the game's own kind crashes when it is taken down (going to the main menu)
+function shared.seat(w)
+    return try("player 2", function()
+        local there = G.GetPlayerController(w, 1)
+        if there then return there end
+        local mode = G.GetGameMode(w)
+        local was, body = mode.PlayerControllerClass, mode.DefaultPawnClass
+        pcall(function() mode.PlayerControllerClass = UE.APlayerController end)
+        pcall(function() mode.DefaultPawnClass = UE.ADefaultPawn end)
+        local ok, new = pcall(function() return G.CreatePlayer(w, 1, true) end)
+        pcall(function() mode.PlayerControllerClass = was end)
+        pcall(function() mode.DefaultPawnClass = body end)
+        if not ok then error(new) end
+        return new
+    end)
+end
+-- controllers that are plugged in (the keyboard counts as one thing of its own)
+function shared.pads()
+    local n = 0
+    pcall(function() local l = UE.TArray(UE.FInputDeviceId); UE.UInputDeviceLibrary.GetAllConnectedInputDevices(l); n = l:Length() - 1 end)
+    return n
+end
+-- Player 2 is in when they press Menu, not before. Their controller only reaches us once the game has a second player: one without a picture
+-- waits for that button. Nothing is drawn or loaded for them, and with a single controller there is none at all.
+function shared.invite()
+    local w = shared.zoi and shared.zoi:GetWorld()
+    if not w then return end
+    if shared.here == nil then      -- after another save was loaded: whoever played before still does
+        local ok, on = pcall(function() return G.GetPlayerController(w, 1) ~= nil and not G.IsSplitscreenForceDisabled(w) end)
+        shared.here = ok and on
+        if shared.here then say("player 2 was in before"); return end
+    end
+    if not shared.waits then
+        if time < (shared.padsat or 0) then return end
+        shared.padsat = time + 2
+        if #family < 2 or shared.pads() < 2 then return end
+        G.SetForceDisableSplitscreen(w, true)
+        shared.waits = shared.seat(w)
+        if not shared.waits then return end
+        pcall(function() shared.waits.bEnableStreamingSource = false end)
+        shared.asking = time + 15; shared.paint(false); say("waiting for player 2's Menu button")
+    end
+    if shared.asking then if time > shared.asking then shared.asking = nil end; shared.paint(false) end      -- again and again: the page may not be there yet
+end
+function shared.knock()      -- every picture, so that no press is lost
+    local ok, hit = pcall(function() return shared.waits:WasInputKeyJustPressed(key("Gamepad_Special_Right")) end)
+    if not ok then shared.waits = nil elseif hit then shared.here, shared.waits, shared.asking = true, nil, nil; shared.quick = true; say("player 2 wants in") end
+end
 local function join()
     world = shared.zoi and try("world", function() return shared.zoi:GetWorld() end)
     if not world then return end
@@ -754,20 +802,8 @@ local function join()
     two = nil
     if not id then refused = true; shared.smart(false); say("nobody free for player 2"); return end
     try("side by side", function() UE.UGameMapsSettings.GetGameMapsSettings().TwoPlayerSplitscreenLayout = 1 end)
-    -- a plain engine controller for player 2: the game's own kind crashes when it is taken down (going to the main menu)
-    pc2 = try("player 2", function()
-        local there = G.GetPlayerController(world, 1)
-        if there then return there end
-        local mode = G.GetGameMode(world)
-        local was, body = mode.PlayerControllerClass, mode.DefaultPawnClass
-        pcall(function() mode.PlayerControllerClass = UE.APlayerController end)
-        pcall(function() mode.DefaultPawnClass = UE.ADefaultPawn end)
-        local ok, new = pcall(function() return G.CreatePlayer(world, 1, true) end)
-        pcall(function() mode.PlayerControllerClass = was end)
-        pcall(function() mode.DefaultPawnClass = body end)
-        if not ok then error(new) end
-        return new
-    end)
+    pc2 = shared.seat(world)
+    pcall(function() pc2.bEnableStreamingSource = true end)
     pcall(function() say("player 2's controller is " .. pc2:GetClass():GetName() .. ", player 1's " .. G.GetPlayerController(world, 0):GetClass():GetName() .. ", body " .. tostring(pc2:K2_GetPawn() and pc2:K2_GetPawn():GetClass():GetName())) end)
     if not pc2 then return end
     take(id)
@@ -818,6 +854,10 @@ local function leave(why)
     pc2, cam, world, body2, free, ready = nil, nil, nil, nil, nil, 0
 end
 
+function shared.goodbye()
+    leave("they held View"); shared.smart(false); shared.quick = true
+end
+
 -- player 2's panel: this side decides everything, the page in ui/Couch only draws it
 shared.names = {}
 local names = shared.names
@@ -839,7 +879,7 @@ local function panel(id)
 end
 local function paint(on)
     if not one then return end
-    local o = { '{"on":' .. tostring(on) .. ',"undo":' .. tostring(shared.building == true) }
+    local o = { '{"on":' .. tostring(on) .. ',"join":' .. tostring(not on and shared.asking ~= nil) .. ',"undo":' .. tostring(shared.building == true) }
     if on then
         o[#o + 1] = '"yback":' .. tostring(shared.p1menu == true) .. ',"phone":' .. tostring(shared.phone == true) .. ',"card":' .. tostring(shared.card ~= nil) .. ',"left":' .. panel(one) .. ',"right":' .. panel(two) .. ',"aim":' .. tostring(free ~= nil) .. ',"place":' .. q(shared.places and shared.places[two] or "") .. ',"place1":' .. q(shared.places and shared.places[one] or "") .. ',"map1":' .. tostring(MAP2) .. ',"map2":' .. tostring(MAP2 and not shared.nomap)
         local gone = false      -- their Zoi is inside a place nobody can look into: say so instead of showing an empty street
@@ -859,7 +899,7 @@ local function paint(on)
             o[#o + 1] = '"menu":{"title":' .. q(menu.title) .. ',"wheel":' .. tostring(menu.wheel == true) .. ',"at":' .. menu.at - first .. ',"count":' .. q(count) .. ',"rows":[' .. table.concat(t, ",") .. "]}"
             keys = '["A","Choose"],["B","Back"]'
         else
-            keys = '["A","Actions"],["X","Cancel action"],["Y","My Zoi"],["▼","Personal actions"],["▲","Phone"],["◄ ►","Game speed"],["LB","Next Zoi"],["≡","Game menu"]' .. (MAP2 and ',["View","Map"]' or "") .. (free and ',["RS","Back to my Zoi"]' or "")
+            keys = '["A","Actions"],["X","Cancel action"],["Y","My Zoi"],["▼","Personal actions"],["▲","Phone"],["◄ ►","Game speed"],["LB","Next Zoi"],["≡","Game menu"],["View","Hold to leave"]' .. (MAP2 and ',["View","Map"]' or "") .. (free and ',["RS","Back to my Zoi"]' or "")
         end
         o[#o + 1] = '"keys":[' .. keys .. "]"
     end
@@ -2218,7 +2258,10 @@ local function play(dt)
     elseif menu then choose()
     else
         if pressed("Gamepad_FaceButton_Top") then mine(); paint(true); say("wheel") end
-        if pressed("Gamepad_Special_Left") then shared.nomap = not shared.nomap end
+        if down("Gamepad_Special_Left") then      -- held: player 2 is done
+            shared.bye = shared.bye or time
+            if time > shared.bye + 1 then shared.bye, shared.here = nil, false; shared.goodbye(); return end
+        else shared.bye = nil end
         if pressed("Gamepad_LeftShoulder") then take(nextzoi(two)); facts(); paint(true) end
         if pressed("Gamepad_RightThumbstick") then free = nil end
         if pressed("Gamepad_DPad_Right") then shared.speed(1) end
@@ -2452,6 +2495,7 @@ function M.on_tick(a, b)
     if cam and not pcall(function() return cam:K2_GetActorLocation().X end) then leave("another save is loading") end
     if shared.lost then menu, house, opened, lists, shared.lost = nil, nil, {}, false, nil end      -- the house belonged to the world that is gone
     if pc2 and house then try("sort", shared.sort) end
+    if shared.waits and not pc2 then shared.knock() end
     if time > nextlook then
         nextlook = time + 0.25
         if shared.alive then shared.alive() end
@@ -2473,7 +2517,9 @@ function M.on_tick(a, b)
             shared.big = c
             if (b == "Smartphone") ~= (shared.phone == true) then shared.phone = b == "Smartphone"; paint(pc2 ~= nil) end      -- player 1's phone covers their panel
             if shared.big and pc2 then leave("player 1 opened " .. shared.big) end
-            if ready >= (shared.quick and 2 or 12) and #family > 0 and not pc2 and not refused and not shared.big and not shared.goback then join() end
+            if ready >= (shared.quick and 2 or 12) and #family > 0 and not pc2 and not refused and not shared.big and not shared.goback then
+                if shared.here then join() else try("invitation", shared.invite) end
+            end
         end
         if pc2 and body2 then mark(body2, true) end
         if pc2 then

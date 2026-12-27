@@ -74,7 +74,7 @@
     text('hubname', m.title); text('hubpick', m.rows[m.at] || '');
   }
   function draw(d) {
-    show('undo', d.undo);
+    show('undo', d.undo); el('join').style.display = d.join ? 'flex' : 'none';
     show('half', d.on); show('left', d.on && !d.phone); show('right', d.on); show('place', d.on); show('place1', d.on); show('frame1', d.on && d.map1); show('frame2', d.on && d.map2); if (!d.on) { joined = false; return; }
     text('place', d.place || ''); text('place1', d.place1 || '');
     panel('left', d.left || {}); panel('right', d.right || {});

@@ -26,6 +26,7 @@ Split-screen for two players on one PC, each with their own controller, in the s
 3. Download the newest zip from the Releases page and unpack it.
 4. Copy the folder `CouchProbe_C0C0C001` into `Documents\inZOI\Mods\InGame\`. Create that folder if it is missing. You should end up with `Documents\inZOI\Mods\InGame\CouchProbe_C0C0C001\mod_manifest.json`.
 5. Connect both controllers, then start the game and load your household.
+6. **Player 2 presses Menu (≡) to join.** A small sign at the top right reminds you for a few seconds; the button works after that too.
 
 **To remove it:** close the game and delete the folder `CouchProbe_C0C0C001`.
 
@@ -70,7 +71,8 @@ These are the game's own controls.
 | D-pad down | Personal actions |
 | D-pad up | Phone |
 | D-pad left / right | Game speed |
-| Menu | Game menu |
+| Menu | Join. Once you are in: game menu |
+| View, held for a second | Leave. Player 1 gets the whole screen back; press Menu to join again |
 
 The list of buttons fades after about 12 seconds.
 

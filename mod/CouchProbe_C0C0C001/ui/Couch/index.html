@@ -35,6 +35,7 @@ html, body { width: 100%; height: 100%; background: transparent; overflow: hidde
 .slot.now { background: #4aa8ff; }
 .gap { width: 0.2vh; height: 3.6vh; margin: 0 1.1vh 0 0.5vh; background: rgba(255,255,255,0.25); }
 .need svg, .slot svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#join { position: absolute; right: 3vh; top: 12vh; display: none; flex-direction: row; align-items: center; padding: 1.2vh 2vh; font-size: 2vh; } #join .sign { margin: 0 1vh; }
 #keys { position: absolute; right: 1.7vh; bottom: 23.5vh; padding: 1vh 1.6vh; font-size: 1.6vh; }
 .key { display: flex; flex-direction: row; align-items: center; margin: 0.4vh 0; }
 .cap { min-width: 2.7vh; height: 2.7vh; line-height: 2.7vh; padding: 0 0.6vh; margin-right: 1vh; text-align: center; font-weight: bold; font-size: 1.5vh; background: #fff; color: #20242a; border-radius: 1.4vh; }
@@ -60,6 +61,7 @@ html, body { width: 100%; height: 100%; background: transparent; overflow: hidde
 #helprow .word { margin: 0 2vh 0 0.8vh; }
 #undo { position: absolute; left: 26.2%; bottom: 31.6vh; display: none; } #undo .line2 { display: flex; flex-direction: row; align-items: center; font-size: 1.6vh; text-shadow: 0 0 0.6vh rgba(0,0,0,0.9); } #undo svg { width: 2.4vh; height: 2.4vh; } #undo .word { margin-left: 0.9vh; white-space: nowrap; }
 </style></head><body>
+<div id="join" class="glass"><span>Player 2: press</span><div class="sign">&#8801;</div><span>to join</span></div>
 <div id="half">
   <div id="aim"></div><div id="target" class="glass"></div>
   <div id="gone" class="glass"><div id="gonewhat"></div><div class="gonerow" id="gonein"><div class="sign">A</div><div>Choose what they do there</div></div><div class="gonerow"><div class="sign">LB</div><div>Play another Zoi</div></div><div class="gonerow"><div class="sign">▼</div><div>Plan what they do next</div></div></div>
