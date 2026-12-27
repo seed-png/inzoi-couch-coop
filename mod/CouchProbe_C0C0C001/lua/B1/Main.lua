@@ -1549,7 +1549,7 @@ local function storeys(at)      -- the house player 2 is in: its floors by heigh
             a:GetActorBounds(false, c, e, false)
             if math.abs(at.X - c.X) < e.X + 100 and math.abs(at.Y - c.Y) < e.Y + 100 then
                 parts[#parts + 1] = a
-                if n == 2 then h = { x = c.X, y = c.Y, ex = e.X + 150, ey = e.Y + 150, ix = e.X, iy = e.Y, at = {}, base = {} } end
+                if n == 2 then h = { x = c.X, y = c.Y, ex = e.X + 150, ey = e.Y + 150, ix = e.X, iy = e.Y, at = {}, base = {}, lost = {} } end
             end
         end
     end
@@ -1561,14 +1561,14 @@ local function storeys(at)      -- the house player 2 is in: its floors by heigh
     end
     local ceilings = {}
     for _, a in ipairs(parts) do
-        local list, wall = a:K2_GetComponentsByClass(UE.UPrimitiveComponent), nil
+        local list, wall, lost = a:K2_GetComponentsByClass(UE.UPrimitiveComponent), nil, {}
         for k = 1, list:Length() do
             local c = list:Get(k)
             local n = c:GetName()
             if n:find("^RoomFloor") then local l = level(c:K2_GetComponentLocation().Z); l.parts[#l.parts + 1] = c
             elseif n:find("^RoomCeiling") then ceilings[#ceilings + 1] = c
             elseif n:find("^DynamicMeshComponent_") then      -- the walls of a floor, followed by two unseen pieces that know where they stand
-                if c:GetNumMaterials() > 0 then wall = c
+                if c:GetNumMaterials() > 0 then if wall then lost[#lost + 1] = wall end; wall = c
                 elseif wall then
                     local o, was = UE.FVector(), c:GetCollisionEnabled()
                     if was == 0 then c:SetCollisionEnabled(1) end      -- on floors the game has switched off it does not answer: on for the question only
@@ -1578,8 +1578,23 @@ local function storeys(at)      -- the house player 2 is in: its floors by heigh
                 end
             end
         end
+        if wall then lost[#lost + 1] = wall end
+        for _, w in ipairs(lost) do h.lost[#h.lost + 1] = w end
     end
     table.sort(h.base)
+    local bare = {}
+    for _, b in ipairs(h.base) do if #h.at[b].walls == 0 then bare[#bare + 1] = b end end
+    if #h.lost == 1 and #bare == 1 then local l = h.at[bare[1]]; l.parts[#l.parts + 1] = h.lost[1]; l.walls[1] = { h.lost[1], h.lost[1] }
+        local ok, e = pcall(function()      -- its helper pieces are empty: the wall itself gets a shape, for the camera's ball alone
+            local p = h.lost[1]
+            shared.shaped = shared.shaped or {}
+            if shared.shaped[p:GetName()] then if p:GetCollisionEnabled() == 0 then p:SetCollisionEnabled(1) end; return end
+            shared.shaped[p:GetName()] = true; say("wall of floor " .. bare[1] .. " gets a shape")
+            p:SetCollisionResponseToAllChannels(0); p:SetCollisionResponseToChannel(7, 2)
+            p:EnableComplexAsSimpleCollision(); p:SetCollisionEnabled(1); p:UpdateCollision(false)
+        end)
+        if not ok then say("wall of floor " .. bare[1] .. " got no shape: " .. tostring(e)) end
+    end
     for _, c in ipairs(ceilings) do
         local z = c:K2_GetComponentLocation().Z
         for _, b in ipairs(h.base) do if z < b and z > b - 40 then local u = h.at[b].under; u[#u + 1] = c end end
@@ -2311,6 +2326,20 @@ function shared.harden(a)
     say("front made solid for the camera: " .. a:GetClass():GetName() .. ", " .. #l .. " parts")
     return #l > 0
 end
+-- the same for the walls of the storey player 2 is on, where the game keeps them without collision
+function shared.solidwalls(z)
+    local h, mine = house, house.base[1]
+    for _, b in ipairs(h.base) do if b <= z + 20 then mine = b end end
+    local n = "walls " .. mine
+    if shared.solid[n] or not h.at[mine] or not h.at[mine].walls then return end
+    local l, all = {}, 0
+    for _, w in ipairs(h.at[mine].walls) do pcall(function()
+        local p = w[2]; all = all + 1
+        if p:GetCollisionEnabled() == 0 then p:SetCollisionResponseToAllChannels(0); p:SetCollisionResponseToChannel(7, 2); p:SetCollisionEnabled(1); l[#l + 1] = p end
+    end) end
+    shared.solid[n] = l
+    say(string.format("%s made solid for the camera: %d of %d", n, #l, all))
+end
 function shared.soften()
     for _, l in pairs(shared.solid) do for _, p in ipairs(l) do pcall(function() p:SetCollisionEnabled(0) end) end end
     shared.solid = {}
@@ -2333,7 +2362,8 @@ function shared.near(from, to, free)
             -- indoors the house's own walls and ceilings are put away for player 2 anyway: the ball learns to pass them, only the city's building around a shop counts
             shared.roof = home and shared.inside_building() or false
             local place = home and string.format("%.0f,%.0f%s", house.x, house.y, shared.roof and " in" or "") or "street"
-            if shared.ballat ~= place then shared.ballat = place; shared.met = nil; shared.lid = nil; b.CollisionComponent:ClearMoveIgnoreActors() end
+            if shared.ballat ~= place then shared.ballat = place; shared.soften(); shared.met = nil; shared.lid = nil; b.CollisionComponent:ClearMoveIgnoreActors() end
+            if shared.roof then shared.solidwalls(from.Z) end
             for _ = 1, home and 12 or 1 do
                 local hit = UE.FHitResult()
                 b:K2_SetActorLocation(to, true, hit, false)

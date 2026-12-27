@@ -1,14 +1,99 @@
 # inZOI Couch Co-op
 
-Split-screen for two players on one PC, each with their own controller. Work in progress: not released yet.
+Split-screen for two players on one PC, each with their own controller, in the same household and the same city.
 
-- Left and right half, each following its own Zoi, together or in different parts of the city
-- Each player has their own panels, action lists and wheel
-- The game's own menus (schedule, map, wardrobe, business, build mode) open for whoever asked for them
-- Never two players on the same Zoi
+**Status: work in progress, not released yet.** Tested on one PC only, at 2560x1440, with inZOI from Steam and simulated Xbox controllers.
 
-Tested so far on one PC only, at 2560x1440, with inZOI on Steam and simulated Xbox controllers.
+## What it does
 
-`mod/` holds the mod. Copy the folder inside it to `Documents/inZOI/Mods/InGame/`.
+- Left half for player 1, right half for player 2. Each half follows its own Zoi, together at home or in different parts of the city.
+- Both players have their own panel: needs, moods, action queue, free will.
+- The game's own menus (schedule, map, wardrobe, phone, business, build mode) open for the player who asked for them, and that player's controller drives them.
+- Two players can never control the same Zoi.
+- With only one player, the second view is off and costs nothing.
 
-This is a fan project, not connected to the makers of inZOI. No game files are included.
+## What you need
+
+- inZOI on Windows
+- Two controllers
+- A household with at least two Zois
+- A PC that runs inZOI with room to spare: the city is drawn twice
+
+## Setup
+
+1. **Back up your saves.** Copy the folder `Documents\inZOI\SaveGames` somewhere safe. If your Documents folder is in OneDrive, look there.
+2. Close inZOI.
+3. Download the newest zip from the Releases page and unpack it.
+4. Copy the folder `CouchProbe_C0C0C001` into `Documents\inZOI\Mods\InGame\`. Create that folder if it is missing. You should end up with `Documents\inZOI\Mods\InGame\CouchProbe_C0C0C001\mod_manifest.json`.
+5. Connect both controllers, then start the game and load your household.
+
+**To remove it:** close the game and delete the folder `CouchProbe_C0C0C001`.
+
+**To update it:** delete the old folder first, then copy the new one in.
+
+## Controls
+
+Button names are for Xbox controllers.
+
+### Player 1 (left)
+
+These are the game's own controls.
+
+| Button | What it does |
+|---|---|
+| Left stick / right stick | Walk / look |
+| A | Interact, choose |
+| B | Back |
+| X | Move through the on-screen buttons (UI Focus) |
+| Y | Radial menu |
+| LB | Switch interaction target (shoulder view) |
+| RB | Run |
+| Right stick press | Top view or shoulder view |
+| D-pad down | Personal actions |
+| D-pad up | Smartphone |
+| D-pad left / right | Game speed |
+| View | Cursor mode |
+| Menu | Game menu |
+
+### Player 2 (right)
+
+| Button | What it does |
+|---|---|
+| Left stick | Look around the place |
+| Right stick / triggers | Turn the camera / zoom |
+| Right stick press | Back to your own Zoi |
+| A | Actions with what you look at, or everything around your Zoi |
+| B | Back |
+| X | Cancel the current action |
+| Y | Wheel: schedule, map, profile, people, phone, bag, car, photo, business, build mode, wardrobe, free will |
+| LB | Next Zoi that nobody is playing |
+| D-pad down | Personal actions |
+| D-pad up | Phone |
+| D-pad left / right | Game speed |
+| Menu | Game menu |
+
+The list of buttons fades after about 12 seconds.
+
+### Good to know
+
+- **Full-screen menus** (map, wardrobe, build mode, game menu) take the whole screen for whoever opened them. The other player waits until they close.
+- **While player 1 has a game menu open,** the game keeps B and the D-pad for itself. Player 2 can use Y to go back instead.
+- **At school or work** the panel says where your Zoi is. You can still plan actions, or press LB to play someone else.
+- **Creating a character** is one full screen for player 1. Player 2 joins in the game.
+- **Smart Zoi** is off while two people play, and your own setting is kept.
+
+## Something is wrong?
+
+Open an issue and include: what you did, what happened, your inZOI version, your screen size, and the file `%LOCALAPPDATA%\BlueClient\Saved\inzoi_lua.log`. Read through that file first, because it can contain your Zois' names and folder paths.
+
+inZOI updates often. If the mod stops working after an update, remove it and check here for a new version.
+
+## Helping
+
+Improvements are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). If you work with an AI agent, let it read [AGENTS.md](AGENTS.md) first.
+
+This is a fan project, not connected to the makers of inZOI. It contains no game files.
+
+---
+
+From the maker of [PortalOwl](https://portalowl.com), a remote play app for Android.
