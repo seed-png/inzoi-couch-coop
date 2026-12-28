@@ -201,6 +201,19 @@ function shared.plainguard()
     end
 end
 
+-- All places on the screen are written as on a 2560x1440 picture. The game lays its widgets out by the height of the picture, so one factor
+-- turns those numbers into the widgets' own units. Wider or narrower pictures than 16:9: shared.wider says by how much, on the same scale
+function shared.unit()
+    if shared.unitat ~= frames then
+        local _, w, h = G.GetPlayerController(world, 0):GetViewportSize(0, 0)
+        if type(h) ~= "number" then w, h = _, w end      -- how the two numbers come back is up to the binding
+        shared.unitat = frames; shared.unitis = UE.UWidgetLayoutLibrary.GetViewportScale(world) * 1440 / (type(h) == "number" and h > 100 and h or 1440)
+        shared.wider = type(h) == "number" and h > 100 and w * 1440 / h - 2560 or 0
+    end
+    return shared.unitis
+end
+function shared.mid2(x) shared.unit(); return x + shared.wider / 2 end      -- a place that goes with the line between the halves
+function shared.quarter() shared.unit(); return 640 + shared.wider / 4 end  -- half of a half: from the middle of the picture to the middle of player 1's
 -- the game's own panels: each piece gets its own place while two play (measured on a 2560x1440 picture)
 local MAP2 = false      -- player 2's own map; off while the crashes are being tracked down
 local PLACE = {   -- the map first: smaller, in the corner
@@ -208,7 +221,7 @@ local PLACE = {   -- the map first: smaller, in the corner
     -- name = { scale, point it is measured from (x, y), where that point goes (x, y) }
     WBP_PlayerInfo = { 0.8, 1138, 1412, 24, 1180 }, WBP_HUD_Autonomy = { 0.64, 918, 1045, 291, 1197 },
     WBP_PlayerProfile = { 0.8, 2307, 1412, 1280, 1412 },
-    WBP_PlayerChangeWidget = { 1, 2490, 0, 1280, 0 }, BW_WBP_GalleryButton_1 = { 1, 2560, 0, 1280, 0 },
+    WBP_PlayerChangeWidget = { 1, 2490, 0, 1280, 0 }, BW_WBP_GalleryButton_1 = { 0.75, 2560, 0, 1800, 8 },      -- beside the bar at the top, not on it
     WBP_TimeController = { 0.75, 253, 1275, 1280, 96 },
     WBP_HUD_RelationshipList = { 0.84, 2520, 325, 1232, 290 },      -- player 1's people
     WBP_Bag = { 1, 1565, 1115, 1225, 1120 },      -- player 1's bag, else across the middle
@@ -460,15 +473,15 @@ function shared.catfit()
     local c = shared.cat
     if not c.w:IsVisible() then c.told = nil; c.at = time + 0.4; c.x, c.y = -206, -258; return end      -- the usual shift is there before it comes, measured again when it has landed
     if time < (c.at or 0) then return end      -- it flies in, and what is measured is a picture or two old
-    local d, g = UE.UWidgetLayoutLibrary.GetViewportScale(world), c.w.BW_Panel_Tooltip:GetCachedGeometry()      -- the card itself, not the sheet it lies on
+    local d, g = shared.unit(), c.w.BW_Panel_Tooltip:GetCachedGeometry()      -- the card itself, not the sheet it lies on
     local size = UE.USlateBlueprintLibrary.GetLocalSize(g)
     if size.X < 1 then return end
     local px, vp = UE.FVector2D(0, 0), UE.FVector2D(0, 0)
     local a, b = UE.USlateBlueprintLibrary.LocalToViewport(world, g, UE.FVector2D(0, 0), px, vp)
     local o = type(b) == "userdata" and b or vp
     local wx, wy, l, t = size.X * d, size.Y * d, o.X * d - c.x, o.Y * d - c.y
-    if l < 0 or l > 2560 or t < 0 or t > 1440 then l, t, wx, wy = 830, 1110, 611, 273 end      -- still on its way: where it always ends up
-    local x, y = math.min(0, 1235 - l - wx), math.min(0, 1125 - t - wy)
+    if l < 0 or l > 2560 + shared.wider or t < 0 or t > 1440 then l, t, wx, wy = 830, 1110, 611, 273 end      -- still on its way: where it always ends up
+    local x, y = math.min(0, shared.mid2(1235) - l - wx), math.min(0, 1125 - t - wy)
     if not c.told then c.told = true; say(string.format("the cat at %.0f,%.0f size %.0f,%.0f moves %.0f,%.0f", l, t, size.X * d, size.Y * d, x, y)) end
     if math.abs(x - c.x) > 2 or math.abs(y - c.y) > 2 then c.x, c.y = x, y; c.at = time + 0.3 end
     c.w:SetRenderTranslation(UE.FVector2D(c.x / d, c.y / d))
@@ -480,11 +493,11 @@ function shared.itemfit()
     local g = c.w.BW_ObjectEntryTooltipWidget:GetCachedGeometry()
     local size = UE.USlateBlueprintLibrary.GetLocalSize(g)
     if size.X < 1 then return end
-    local d, px, vp = UE.UWidgetLayoutLibrary.GetViewportScale(world), UE.FVector2D(0, 0), UE.FVector2D(0, 0)
+    local d, px, vp = shared.unit(), UE.FVector2D(0, 0), UE.FVector2D(0, 0)
     local a, b = UE.USlateBlueprintLibrary.LocalToViewport(world, g, UE.FVector2D(0, 0), px, vp)
     local o = type(b) == "userdata" and b or vp
     local l, t = o.X * d - c.x, o.Y * d - c.y
-    local x = math.max(24, math.min(l, 1235 - size.X * d)) - l
+    local x = math.max(24, math.min(l, shared.mid2(1235) - size.X * d)) - l
     local y = math.max(90, math.min(t, 1125 - size.Y * d)) - t
     if math.abs(x - c.x) > 4 or math.abs(y - c.y) > 4 then
         c.x, c.y = x, y; c.w:SetRenderTranslation(UE.FVector2D(x / d, y / d))
@@ -499,10 +512,10 @@ function shared.peoplefit()
     local g = c.w.BW_Button_Close:GetCachedGeometry()
     local size = UE.USlateBlueprintLibrary.GetLocalSize(g)
     if size.X < 1 then return end
-    local d, px, vp = UE.UWidgetLayoutLibrary.GetViewportScale(world), UE.FVector2D(0, 0), UE.FVector2D(0, 0)
+    local d, px, vp = shared.unit(), UE.FVector2D(0, 0), UE.FVector2D(0, 0)
     local a, b = UE.USlateBlueprintLibrary.LocalToViewport(world, g, UE.FVector2D(size.X / 2, 0), px, vp)
     local o = type(b) == "userdata" and b or vp
-    local by = math.min(0, 1200 - (o.X * d - c.by))
+    local by = math.min(0, shared.mid2(1200) - (o.X * d - c.by))
     if math.abs(by - c.by) > 12 then
         local t = c.w.RenderTransform.Translation
         c.w:SetRenderTranslation(UE.FVector2D(t.X + (by - c.by) / d, t.Y))
@@ -524,10 +537,10 @@ function shared.slide(on)
             local above = not G.GetPlayerController(world, 0):GetViewTarget():GetClass():GetName():find("Character")
             if not w:IsVisible() then
                 local by, up = above and READY[n][1] or 0, above and READY[n][2] or 0
-                if x.by ~= by or x.up ~= up then x.by, x.up = by, up; local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(UE.FVector2D(by / d, up / d)) end
+                if x.by ~= by or x.up ~= up then x.by, x.up = by, up; local d = shared.unit(); w:SetRenderTranslation(UE.FVector2D(by / d, up / d)) end
                 return
             end
-            local d, left, low = UE.UWidgetLayoutLibrary.GetViewportScale(world), nil, nil
+            local d, left, low = shared.unit(), nil, nil
             for _, part in ipairs(PARTS[n]) do
                 local ok, g = pcall(function() return w[part]:IsVisible() and w[part]:GetCachedGeometry() end)
                 if ok and g and UE.USlateBlueprintLibrary.GetLocalSize(g).X >= 1 then
@@ -545,10 +558,10 @@ function shared.slide(on)
                 left, low = o.X * d - x.by + 107, o.Y * d - (x.up or 0) + 480      -- about as tall as it gets
             end
             if not left then return end
-            local by = math.min(0, 1250 - x.wide - left)
+            local by = math.min(0, shared.mid2(1250) - x.wide - left)
             local up = 0
             if above then
-                if left + READY[n][1] > 0 and left + READY[n][1] + x.wide < 1330 then by, up = READY[n][1], READY[n][2] end
+                if left + READY[n][1] > 0 and left + READY[n][1] + x.wide < shared.mid2(1330) then by, up = READY[n][1], READY[n][2] end
             end
             if low then up = math.min(up, 1150 - low) end      -- not behind the panel at the bottom
             if math.abs(by - x.by) > 2 or math.abs(up - (x.up or 0)) > 2 then x.by, x.up = by, up; w:SetRenderTranslation(UE.FVector2D(by / d, up / d)); say(string.format("slide %s from %.0f by %.0f, bottom %.0f up %.0f", n, left, by, low or 0, up)) end
@@ -571,12 +584,15 @@ local function windows(on)
                 local px, vp = UE.FVector2D(0, 0), UE.FVector2D(0, 0)
                 local a, b = UE.USlateBlueprintLibrary.LocalToViewport(world, g, UE.FVector2D(0, 0), px, vp)
                 local o = type(b) == "userdata" and b or vp
-                local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+                local d = shared.unit()
                 if size.X < 1 then return end      -- not laid out yet
                 say(string.format("piece %s at %.0f,%.0f size %.0f,%.0f scale %.3f", n, o.X, o.Y, size.X, size.Y, d))
+                -- the game holds its pieces to the left edge, the middle or the right edge; ours go to the left edge or the middle
+                local from = p[2] + (p[2] > 1800 and shared.wider or p[2] > 640 and shared.wider / 2 or 0)
+                local to = p[4] + (p[4] > 1200 and shared.wider / 2 or 0)
                 w:SetRenderTransformPivot(UE.FVector2D(0, 0))
                 w:SetRenderScale(UE.FVector2D(p[1], p[1]))
-                w:SetRenderTranslation(UE.FVector2D(p[4] / d + p[1] * (o.X - p[2] / d) - o.X, p[5] / d + p[1] * (o.Y - p[3] / d) - o.Y))
+                w:SetRenderTranslation(UE.FVector2D(to / d + p[1] * (o.X - from / d) - o.X, p[5] / d + p[1] * (o.Y - p[3] / d) - o.Y))
                 moved[n] = true
                 if not UNSEEN[n] then shared.mid = shared.mid or {}; shared.mid[n] = w end
                 if UNSEEN[n] then unseen(w, n, true) end
@@ -599,20 +615,20 @@ local function windows(on)
         if on and n:find("^WBP_Interaction_ZoiInfomation_C") and not (shared.info and shared.info.name == n) then shared.info = { w = w, name = n, wide = 340, by = 0 } end
         if n:find("^WBP_MobileMode_C") then      -- player 1's phone: kept in their half
             pcall(function()
-                local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
-                w:SetRenderTranslation(UE.FVector2D(on and -1280 / d or 0, 0))
+                local d = shared.unit()
+                w:SetRenderTranslation(UE.FVector2D(on and -shared.mid2(1280) / d or 0, 0))
                 if on and not shared.phonetold then shared.phonetold = true; say("phone " .. n .. " moved") end
             end)
         end
         if n:find("^WBP_Common_RadialMenu_C_") then      -- player 1's round menu: the middle of their half
             pcall(function()
-                w:SetRenderTranslation(UE.FVector2D(on and -640 / UE.UWidgetLayoutLibrary.GetViewportScale(world) or 0, 0))
-                local d, p = UE.UWidgetLayoutLibrary.GetViewportScale(world), w.BW_Text_MenuTitle
+                w:SetRenderTranslation(UE.FVector2D(on and -shared.quarter() / shared.unit() or 0, 0))
+                local d, p = shared.unit(), w.BW_Text_MenuTitle
                 for _ = 1, 8 do p = p:GetParent() end      -- the outermost part: two dark sheets, the ring, the button help
                 for k = 0, 1 do
                     local sheet = p:GetChildAt(k)
                     sheet:SetRenderTransformPivot(UE.FVector2D(on and 0 or 0.5, on and 0 or 0.5)); sheet:SetRenderScale(UE.FVector2D(on and 0.5 or 1, 1))
-                    sheet:SetRenderTranslation(UE.FVector2D(on and 640 / d or 0, 0))
+                    sheet:SetRenderTranslation(UE.FVector2D(on and shared.quarter() / d or 0, 0))
                 end
                 for k = 2, p:GetChildrenCount() - 1 do
                     if p:GetChildAt(k):GetName() == "BW_CommonHardwareVisibilityBorder_Guide" then p:GetChildAt(k):SetRenderTranslation(on and UE.FVector2D(1190 / d, 135 / d) or UE.FVector2D(0, 0)) end
@@ -621,11 +637,11 @@ local function windows(on)
         end
         if on and n == "WBP_Controller_KeyGuide" and not shared.guide then shared.guide = { w = w, till = time + 12 } end
         if n == "WBP_Controller_KeyGuide" then      -- player 1's button list: up a little, the card about work covers its last line (the map above it is off)
-            pcall(function() w:SetRenderTranslation(UE.FVector2D(0, on and -110 / UE.UWidgetLayoutLibrary.GetViewportScale(world) or 0)) end)
+            pcall(function() w:SetRenderTranslation(UE.FVector2D(0, on and -110 / shared.unit() or 0)) end)
         end
         if n == "BW_WBP_InteractionRabbitHole" then shared.hole = on and w or nil end
         if n == "BW_WBP_InteractionRabbitHole" then      -- what to do at school or work: below the "Currently out" card
-            pcall(function() w:SetRenderTranslation(UE.FVector2D(0, on and 100 / UE.UWidgetLayoutLibrary.GetViewportScale(world) or 0)) end)
+            pcall(function() w:SetRenderTranslation(UE.FVector2D(0, on and 100 / shared.unit() or 0)) end)
         end
         if n:find("CatAlert") and not n:find("^BW_") then      -- the cat warns: in player 1's half, above the panel
             if on then if not (shared.cat and shared.cat.name == n) then shared.cat = { w = w, name = n, x = 0, y = 0 } end
@@ -639,29 +655,29 @@ local function windows(on)
         end
         if n:find("^WBP_ToastMessage_C") then      -- short messages across the middle ("You cannot move here."): on the half of whoever chose something last
             pcall(function()
-                local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+                local d = shared.unit()
                 local inner = w.WidgetTree.RootWidget      -- the outside is moved by the game itself while a message comes and goes
                 inner:SetRenderTransformPivot(UE.FVector2D(0.5, on and 0 or 0.5)); inner:SetRenderScale(on and UE.FVector2D(0.72, 0.72) or UE.FVector2D(1, 1))
-                inner:SetRenderTranslation(on and UE.FVector2D((time < (shared.did or -9) + 4 and 640 or -640) / d, 100 / d) or UE.FVector2D(0, 0))
+                inner:SetRenderTranslation(on and UE.FVector2D((time < (shared.did or -9) + 4 and 1 or -1) * shared.quarter() / d, 100 / d) or UE.FVector2D(0, 0))
             end)
         end
         if n:find("^WBP_Common_StartToast_C") then      -- "Now open for business.": player 1's shop, so their half
             pcall(function()
-                local d, inner = UE.UWidgetLayoutLibrary.GetViewportScale(world), w.WidgetTree.RootWidget
+                local d, inner = shared.unit(), w.WidgetTree.RootWidget
                 inner:SetRenderTransformPivot(UE.FVector2D(0.5, on and 0.25 or 0.5)); inner:SetRenderScale(on and UE.FVector2D(0.6, 0.6) or UE.FVector2D(1, 1))
-                inner:SetRenderTranslation(on and UE.FVector2D(-640 / d, 110 / d) or UE.FVector2D(0, 0))
+                inner:SetRenderTranslation(on and UE.FVector2D(-shared.quarter() / d, 110 / d) or UE.FVector2D(0, 0))
             end)
         end
         if n:find("^WBP_Mobile_CallAlert_C") then      -- somebody calls: in player 1's half, small enough to keep its two buttons above the panel
             pcall(function()
-                local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+                local d = shared.unit()
                 w:SetRenderTransformPivot(UE.FVector2D(0, 0)); w:SetRenderScale(on and UE.FVector2D(0.8, 0.8) or UE.FVector2D(1, 1))
-                w:SetRenderTranslation(on and UE.FVector2D((640 - 0.8 * 2093) / d, (125 - 0.8 * 88) / d) or UE.FVector2D(0, 0))
+                w:SetRenderTranslation(on and UE.FVector2D((shared.quarter() - 0.8 * (2093 + shared.wider)) / d, (125 - 0.8 * 88) / d) or UE.FVector2D(0, 0))
             end)
         end
         if n == "WBP_ActivityFeedNotification" then      -- news: on the half of the player it is about
             pcall(function()
-                local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+                local d = shared.unit()
                 local who = tostring(w.BW_Text_ReceiverName:GetText())
                 local his = on and two and (shared.names[two] or "") ~= "" and who:find(shared.names[two], 1, true) == 1
                 if on and w:IsVisible() and shared.news ~= who then shared.news = who; say("news for '" .. who .. "'") end
@@ -669,26 +685,26 @@ local function windows(on)
             end)
         end
         if n:find("^WBP_Mobile%a*_?Toast") or n:find("^WBP_Mobile_Message%a*Toast") then      -- a text message: whole in player 1's half, above the panel
-            pcall(function() local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(on and UE.FVector2D(-385 / d, -180 / d) or UE.FVector2D(0, 0)) end)
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-385 / d, -180 / d) or UE.FVector2D(0, 0)) end)
         end
         if n:find("^WBP_HUD_TalkTargetInfo_%d") then      -- how the talk is going: to the left, the news come up beside it
-            pcall(function() local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(on and UE.FVector2D(-430 / d, 0) or UE.FVector2D(0, 0)) end)
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-430 / d, 0) or UE.FVector2D(0, 0)) end)
         end
         if n == "WBP_AlertMessageList" then      -- somebody wrote to player 1: between their panel and the middle
-            pcall(function() local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(on and UE.FVector2D(-335 / d, -8 / d) or UE.FVector2D(0, 0)) end)
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-335 / d, -8 / d) or UE.FVector2D(0, 0)) end)
         end
         if n:find("^WBP_ToastMessage_Region_C") then      -- "Current Region": player 1 walked in there
-            pcall(function() local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(on and UE.FVector2D(-640 / d, 0) or UE.FVector2D(0, 0)) end)
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-shared.quarter() / d, 0) or UE.FVector2D(0, 0)) end)
             if on and not shared.regiontold then shared.regiontold = true; say("region message " .. n) end
         end
         if n:find("^WBP_Common_OverHeadAlert_C") then      -- "New Urge": the middle of player 1's half, below the news
-            pcall(function() local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(on and UE.FVector2D(-640 / d, 40 / d) or UE.FVector2D(0, 0)) end)
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-shared.quarter() / d, 40 / d) or UE.FVector2D(0, 0)) end)
         end
         if n:find("^WBP_ToastMessage_C") then      -- warnings: below the clock instead of over it
-            pcall(function() w:SetRenderTranslation(UE.FVector2D(0, on and 60 / UE.UWidgetLayoutLibrary.GetViewportScale(world) or 0)) end)
+            pcall(function() w:SetRenderTranslation(UE.FVector2D(0, on and 60 / shared.unit() or 0)) end)
         end
         if n:find("^WBP_CatOperator_v2_C") then      -- the card about a Zoi: on the half of whoever opened it
-            pcall(function() local d = UE.UWidgetLayoutLibrary.GetViewportScale(world); w:SetRenderTranslation(UE.FVector2D(on and not shared.card and -1280 / d or 0, on and -196 / d or 0)) end)      -- and above the panels
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(UE.FVector2D(on and not shared.card and -shared.mid2(1280) / d or 0, on and -196 / d or 0)) end)      -- and above the panels
         end
         if n == "WBP_Minimap" and (on or shared.squared) then try("square map", function() shared.square(w, on) end) end
         shared.crossed = shared.crossed or {}
@@ -696,7 +712,7 @@ local function windows(on)
             pcall(function()
                 local g = w:GetCachedGeometry(); local z = UE.USlateBlueprintLibrary.GetLocalSize(g)
                 if not w:IsVisible() or z.X < 60 or z.Y < 20 then return end
-                local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+                local d = shared.unit()
                 local px, vp = UE.FVector2D(0, 0), UE.FVector2D(0, 0)
                 local a, b = UE.USlateBlueprintLibrary.LocalToViewport(world, g, UE.FVector2D(0, 0), px, vp)
                 local o = type(b) == "userdata" and b or vp
@@ -2488,7 +2504,7 @@ function shared.near(from, to, free)
 end
 
 function shared.signpost()
-    local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+    local d = shared.unit()
     for n, w in pairs(shared.signs) do
         local ok = pcall(function()
             local px, vp = UE.FVector2D(0, 0), UE.FVector2D(0, 0)
@@ -2505,7 +2521,7 @@ end
 -- the circles on things player 1 can use are drawn for the whole screen: those beyond the middle would lie in player 2's picture
 function shared.circles(on)
     local c = shared.marks
-    local d = UE.UWidgetLayoutLibrary.GetViewportScale(world)
+    local d = shared.unit()
     local function one(w)
         local show, x = 1, 0
         if on then

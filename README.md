@@ -2,7 +2,7 @@
 
 Split-screen for two players on one PC, each with their own controller, in the same household and the same city.
 
-**Status: work in progress, not released yet.** Tested on one PC only, at 2560x1440, with inZOI from Steam and simulated Xbox controllers.
+**Status: work in progress, not released yet.** Tested on one PC only, with inZOI from Steam and simulated Xbox controllers. Played mostly at 2560x1440; the layout was also checked at 1920x1080, 1920x1200 and 2560x1080.
 
 ## What it does
 

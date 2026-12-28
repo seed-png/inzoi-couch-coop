@@ -39,6 +39,7 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 - **Camera:** an invisible ball is moved from the Zoi to the camera's place and stops at walls. Building fronts and unvisited floors have no collision, so `shared.harden` and the "gets a shape" part give them one that only the ball meets (channel 7).
 - **Buildings:** `shared.inside_building()` decides whether the camera must stay below the ceiling. Homes are seen from above instead.
 - **Widgets:** the game animates the outer part of messages and lists itself. Move or fade the inner `WidgetTree.RootWidget`.
+- **Screen positions** are written as on a 2560x1440 picture. Divide by `shared.unit()`, and use `shared.mid2` and `shared.quarter` for anything that belongs to the middle or to a half.
 - **Shops and streets** have floor level 0, homes 1 and up.
 - **`interaction.get_queue`:** `queue_count` leaves out the action in progress.
 
@@ -54,5 +55,5 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 ## Known gaps
 
 - The mod cannot see which kind of controller is connected (`GetInputDeviceHardwareIdentifier` is not available), so players switch the signs by hand. Tested with simulated Xbox controllers only.
-- Other screen sizes and bigger families are untested.
+- Bigger families (more than three Zois) are untested. Other screen sizes were only checked for the main screen and player 1's wheel.
 - Renamed widgets are only noticed when the part using them fails, not at the start.
