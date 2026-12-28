@@ -1,5 +1,7 @@
 # inZOI Couch Co-op
 
+![inZOI Couch Co-op: split screen with two controllers on one PC](docs/cover.jpg)
+
 Split-screen for two players on one PC, each with their own controller, in the same household and the same city.
 
 **Status: early test version (0.1.0).** It was tested on one PC (Ryzen 7 7800X3D, Radeon RX 7900 GRE, 32 GB RAM) with inZOI 20261215.18070.W from Steam and **simulated** Xbox controllers. Nobody has reported on real controllers yet, so please tell us how it goes. Played mostly at 2560x1440, where it ran at about 55 pictures a second; the main screen was also checked at 1920x1080, 1920x1200 and 2560x1080.
