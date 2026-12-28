@@ -4,6 +4,13 @@ Split-screen for two players on one PC, each with their own controller, in the s
 
 **Status: early test version (0.1.0).** It was tested on one PC (Ryzen 7 7800X3D, Radeon RX 7900 GRE, 32 GB RAM) with inZOI 20261215.18070.W from Steam and **simulated** Xbox controllers. Nobody has reported on real controllers yet, so please tell us how it goes. Played mostly at 2560x1440, where it ran at about 55 pictures a second; the main screen was also checked at 1920x1080, 1920x1200 and 2560x1080.
 
+![Two players in different parts of the city](docs/apart.jpg)
+
+| | |
+|---|---|
+| ![Both at home](docs/together.jpg) | ![Player 2's wheel menu](docs/wheel.jpg) |
+| ![Player 2's actions](docs/actions.jpg) | ![Player 2 at the library](docs/library.jpg) |
+
 ## What it does
 
 - Left half for player 1, right half for player 2. Each half follows its own Zoi, together at home or in different parts of the city.
