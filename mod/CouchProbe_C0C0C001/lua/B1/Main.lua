@@ -221,7 +221,7 @@ local PLACE = {   -- the map first: smaller, in the corner
     -- name = { scale, point it is measured from (x, y), where that point goes (x, y) }
     WBP_PlayerInfo = { 0.8, 1138, 1412, 24, 1180 }, WBP_HUD_Autonomy = { 0.64, 918, 1045, 291, 1197 },
     WBP_PlayerProfile = { 0.8, 2307, 1412, 1280, 1412 },
-    WBP_PlayerChangeWidget = { 1, 2490, 0, 1280, 0 }, BW_WBP_GalleryButton_1 = { 0.75, 2560, 0, 1745, 8 },      -- beside the bar at the top, not on it
+    WBP_PlayerChangeWidget = { 1, 2490, 0, 1280, 0 }, BW_WBP_GalleryButton_1 = { 0.75, 2560, 0, 1774, 8 },      -- beside the bar at the top, not on it
     WBP_TimeController = { 0.75, 253, 1275, 1280, 96 },
     WBP_HUD_RelationshipList = { 0.84, 2520, 325, 1232, 290 },      -- player 1's people
     WBP_Bag = { 1, 1565, 1115, 1225, 1120 },      -- player 1's bag, else across the middle
@@ -681,7 +681,7 @@ local function windows(on)
                 local who = tostring(w.BW_Text_ReceiverName:GetText())
                 local his = on and two and (shared.names[two] or "") ~= "" and who:find(shared.names[two], 1, true) == 1
                 if on and w:IsVisible() and shared.news ~= who then shared.news = who; say("news for '" .. who .. "'") end
-                w:SetRenderTranslation(UE.FVector2D(on and not his and -1350 / d or 0, 0))
+                w:SetRenderTranslation(UE.FVector2D(on and not his and -shared.mid2(1350) / d or 0, 0))
             end)
         end
         if n:find("^WBP_Mobile%a*_?Toast") or n:find("^WBP_Mobile_Message%a*Toast") then      -- a text message: whole in player 1's half, above the panel
@@ -689,6 +689,9 @@ local function windows(on)
         end
         if n:find("^WBP_HUD_TalkTargetInfo_%d") then      -- how the talk is going: to the left, the news come up beside it
             pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-430 / d, 0) or UE.FVector2D(0, 0)) end)
+        end
+        if n == "BW_WBP_ActivityFeed" then      -- player 1's list of news
+            pcall(function() local d = shared.unit(); w:SetRenderTranslation(UE.FVector2D(on and -shared.mid2(1280) / d or 0, 0)) end)
         end
         if n == "WBP_AlertMessageList" then      -- somebody wrote to player 1: between their panel and the middle
             pcall(function() local d = shared.unit(); w:SetRenderTranslation(on and UE.FVector2D(-335 / d, -8 / d) or UE.FVector2D(0, 0)) end)
