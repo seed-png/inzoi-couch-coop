@@ -1193,7 +1193,7 @@ local function big()      -- the game's big menu that is open now, or nil
         shared.drama = (tonumber(d:match('"popup_count":(%d+)')) or 0) > 0 or d:find('"DramaPopup"', 1, true) ~= nil or d:find('"HouseholdBizClose"', 1, true) ~= nil      -- the closing report of a shop, gone by itself; or a card in the middle that both players can answer
         shared.pointer = d:find('"ControlModePointer"', 1, true) ~= nil      -- free play or placing, no menu in hand
         for t, layer in d:gmatch('"ui_type":"([^"]*)","layer":"([^"]*)"') do      -- the game says itself which pages cover the screen; the list above has those it calls something else
-            if layer == "FullScreen" and not FULL[t] and not QUIET[t] and not SMALL[t] and not t:find("Popup") then FULL[t] = true; say("a page over the whole screen: " .. t) end
+            if (layer == "FullScreen" or layer == "Content_FullScreen" and t ~= "HouseholdBizClose" and not t:find("Card")) and not FULL[t] and not QUIET[t] and not SMALL[t] and not t:find("Popup") then FULL[t] = true; say("a page over the whole screen: " .. t) end
         end
         for t in d:gmatch('"ui_type":"([^"]*)"') do
             if FULL[t] then full = t end
@@ -2434,6 +2434,32 @@ function shared.harden(a)
     say("front made solid for the camera: " .. a:GetClass():GetName() .. ", " .. #l .. " parts")
     return #l > 0
 end
+-- the city's buildings near player 2, with their outlines; looked up again after walking a while. True if one around this point has just been made solid
+function shared.blocks(p)
+    local c = shared.blocklist
+    if not c or (p.X - c.x) ^ 2 + (p.Y - c.y) ^ 2 > 2500 ^ 2 or time > c.t + 60 then
+        c = { x = p.X, y = p.Y, t = time }; shared.blocklist = c
+        local kind = UE.APackedLevelActor
+        local all = UE.TArray(kind); G.GetAllActorsOfClass(world, kind, all)
+        for i = 1, all:Length() do
+            local a = all:Get(i); local l = a:K2_GetActorLocation()
+            if (l.X - p.X) ^ 2 + (l.Y - p.Y) ^ 2 < 15000 ^ 2 and a:GetClass():GetName():find("^BPP_[Bb]ldg") then
+                local o, z = UE.FVector(), UE.FVector(); a:GetActorBounds(false, o, z, false)
+                c[#c + 1] = { a, o, z }
+            end
+        end
+        say(string.format("buildings near player 2: %d of %d", #c, all:Length()))
+    end
+    local new = false
+    for _, x in ipairs(c) do
+        local o, z = x[2], x[3]
+        if not x.done and math.abs(p.X - o.X) < z.X + 50 and math.abs(p.Y - o.Y) < z.Y + 50 and math.abs(p.Z - o.Z) < z.Z + 50 then
+            x.done = true
+            if x[1]:IsValid() and shared.harden(x[1]) then new = true end
+        end
+    end
+    return new
+end
 -- the same for the walls of the storey player 2 is on, where the game keeps them without collision
 function shared.solidwalls(z)
     local h, mine = house, house.base[1]
@@ -2449,6 +2475,7 @@ function shared.solidwalls(z)
     say(string.format("%s made solid for the camera: %d of %d", n, #l, all))
 end
 function shared.soften()
+    for _, x in ipairs(shared.blocklist or {}) do x.done = nil end
     for _, l in pairs(shared.solid) do for _, p in ipairs(l) do pcall(function() p:SetCollisionEnabled(0) end) end end
     shared.solid = {}
 end
@@ -2489,6 +2516,8 @@ function shared.near(from, to, free)
                 b.CollisionComponent:IgnoreActorWhenMoving(who, true)
                 b:K2_SetActorLocation(a, false, nil, true)      -- from the start again: a ball resting against the ceiling slips through whatever touches it there
             end
+            -- some fronts have nothing solid behind them that the ball could meet: whatever building the camera would stand in is made solid too
+            if not home and shared.blocks(to) then b:K2_SetActorLocation(a, false, nil, true); b:K2_SetActorLocation(to, true, UE.FHitResult(), false) end
             local l = b:K2_GetActorLocation()
             local all = math.sqrt((to.X - a.X) ^ 2 + (to.Y - a.Y) ^ 2 + (to.Z - a.Z) ^ 2)
             local got = math.sqrt((l.X - a.X) ^ 2 + (l.Y - a.Y) ^ 2 + (l.Z - a.Z) ^ 2)
