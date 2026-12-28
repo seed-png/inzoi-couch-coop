@@ -10,7 +10,7 @@ Split-screen for two players on one PC, each with their own controller, in the s
 - Both players have their own panel: needs, moods, action queue, free will.
 - The game's own menus (schedule, map, wardrobe, phone, business, build mode) open for the player who asked for them, and that player's controller drives them.
 - Two players can never control the same Zoi.
-- With only one player, the second view is off and costs nothing.
+- With only one player, the second view is off.
 
 ## What you need
 

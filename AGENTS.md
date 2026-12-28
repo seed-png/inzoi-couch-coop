@@ -7,6 +7,7 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 | Path (under `mod/CouchProbe_C0C0C001/`) | Role |
 |---|---|
 | `lua/B1/Main.lua` | Nearly everything: second view, camera, input, menus, moving the game's widgets into halves |
+| `lua/B1/Game.lua` | Every game command the mod needs, per part, plus the log switch. **After a game update, start here** |
 | `lua/B1/Zoi.lua` | Small per-Zoi script on the picture side |
 | `lua/B2/Zoi.lua` | Simulation side: answers questions such as "who is near" |
 | `ui/Couch/` | The overlay page (panels, wheel, lists): `index.html`, `app.js` |
@@ -17,6 +18,8 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 - **The game's own commands** (`inzoi.cli.execute("name key=value")`) do most of the gameplay work. The installed game documents them in `BlueClient/Content/Data/CLI`, and its Lua types in `BlueClient/Content/Data/Lua/luals-defs`.
 - **Player 2 is a second local player** with a camera of their own. Their Zoi is not possessed.
 - **Player 2's turn:** for full-screen menus the controllers are swapped with `SetPlayerControllerID` and the menu opens as if player 1 had asked. `shared.turn` is set while that lasts.
+- **Joining:** `shared.invite` seats a second local player without a picture as soon as a second controller is connected, and `shared.knock` waits for its Menu button. Holding View calls `shared.goodbye`. Loading a save starts the mod anew; the engine's side-by-side setting survives that and tells whether player 2 was in.
+- **After game updates:** `shared.checkup` asks `cli.help` about every command in `Game.lua`. A missing one switches off its part and shows a message. `try(name, f)` does the same for anything that keeps failing for 15 seconds, so wrap new features in `try` with a name players understand. If an engine type disappears, inZOI refuses the whole mod and says so itself.
 - **`shared`** holds state and functions. Lua allows 200 locals per function, so new things go there. Search for a name before using it.
 
 ## Rules learned the hard way
@@ -46,10 +49,10 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 - **Look at a screenshot of every change.** Many faults (blocked views, cards across both halves) leave no trace in the log.
 - Test with the players apart, on different floors, in shops, outdoors, and while cards appear.
 - Always work on a copy of a save.
+- `python tools/release.py` builds the zip for a release and checks the file list in `mod_manifest.json`.
 
 ## Known gaps
 
-- Player 2 joins automatically. Joining with the Menu button is planned.
-- No PlayStation button signs.
+- The mod cannot see which kind of controller is connected (`GetInputDeviceHardwareIdentifier` is not available), so players switch the signs by hand. Tested with simulated Xbox controllers only.
 - Other screen sizes and bigger families are untested.
-- No startup check yet for things a game update may have renamed.
+- Renamed widgets are only noticed when the part using them fails, not at the start.
