@@ -2414,8 +2414,9 @@ local function play(dt)
     if shared.lid and house and shared.roof and up > shared.lid - p.Z then      -- a low ceiling: slide along under it, looking less steeply down, rather than come close
         up = math.max(40, shared.lid - p.Z); tilt = -math.deg(math.atan(up / math.max(flat, 1)))
     end
-    local k = shared.near(p, UE.FVector(p.X - cy * flat, p.Y - sy * flat, p.Z + up), free)
-    flat, up = flat * k, up * k
+    local k, lift = shared.near(p, UE.FVector(p.X - cy * flat, p.Y - sy * flat, p.Z + up), free)
+    flat, up = flat * k, up * k + lift
+    if lift > 0 then tilt = -math.deg(math.atan(up / math.max(flat, 1))) end
     pcall(function()
         cam:K2_SetActorLocationAndRotation(UE.FVector(p.X - cy * flat, p.Y - sy * flat, p.Z + up), UE.FRotator(tilt, yaw, 0), false, nil, false)
     end)
@@ -2500,7 +2501,7 @@ function shared.soften()
     shared.solid = {}
 end
 function shared.near(from, to, free)
-    local want = 1
+    local want, lift = 1, 0
     local home = house and shared.floorkey and math.abs(from.X - house.x) < house.ix and math.abs(from.Y - house.y) < house.iy      -- really within the walls
     if shared.ball ~= false then
         local ok, e = pcall(function()
@@ -2519,6 +2520,8 @@ function shared.near(from, to, free)
             local place = home and string.format("%.0f,%.0f%s", house.x, house.y, shared.roof and " in" or "") or "street"
             if shared.ballat ~= place then shared.ballat = place; shared.soften(); shared.met = nil; shared.lid = nil; b.CollisionComponent:ClearMoveIgnoreActors() end
             if shared.roof then shared.solidwalls(from.Z) end
+            -- some walls have nothing solid behind them that the ball could meet: whatever city building the camera would stand in is made solid first
+            if not home or shared.roof then shared.blocks(to) end
             for _ = 1, home and 12 or 1 do
                 local hit = UE.FHitResult()
                 b:K2_SetActorLocation(to, true, hit, false)
@@ -2536,12 +2539,17 @@ function shared.near(from, to, free)
                 b.CollisionComponent:IgnoreActorWhenMoving(who, true)
                 b:K2_SetActorLocation(a, false, nil, true)      -- from the start again: a ball resting against the ceiling slips through whatever touches it there
             end
-            -- some fronts have nothing solid behind them that the ball could meet: whatever building the camera would stand in is made solid too
-            if not home and shared.blocks(to) then b:K2_SetActorLocation(a, false, nil, true); b:K2_SetActorLocation(to, true, UE.FHitResult(), false) end
             local l = b:K2_GetActorLocation()
             local all = math.sqrt((to.X - a.X) ^ 2 + (to.Y - a.Y) ^ 2 + (to.Z - a.Z) ^ 2)
             local got = math.sqrt((l.X - a.X) ^ 2 + (l.Y - a.Y) ^ 2 + (l.Z - a.Z) ^ 2)
             if all > 1 and got < all - 5 then want = math.max(0.25, got / all) end
+            if all > 1 and got / all < 0.25 then      -- a wall right behind the Zoi: up along it and look down, rather than through it
+                want = math.max(0.06, (got - 12) / all)
+                local x, y = a.X + (to.X - a.X) * want, a.Y + (to.Y - a.Y) * want
+                b:K2_SetActorLocation(UE.FVector(x, y, l.Z), false, nil, true)
+                b:K2_SetActorLocation(UE.FVector(x, y, from.Z + 380), true, UE.FHitResult(), false)
+                lift = math.max(0, b:K2_GetActorLocation().Z - 12 - from.Z - (to.Z - from.Z) * want)
+            end
         end)
         if not ok then shared.ball = false; say("camera ball FAILED " .. tostring(e)) end
     end
@@ -2552,7 +2560,10 @@ function shared.near(from, to, free)
     if math.abs(want - now) < 0.01 then now = want end
     if (now < 0.98) ~= (shared.parttold or false) then shared.parttold = now < 0.98; say(string.format("camera %s %.2f", shared.parttold and "closer" or "back out", want)) end
     shared.part = now
-    return now
+    shared.liftto = lift
+    shared.lift = (shared.lift or 0) + ((shared.liftto or 0) - (shared.lift or 0)) * 0.12
+    if shared.lift < 1 then shared.lift = 0 end
+    return now, shared.lift
 end
 
 function shared.signpost()
@@ -2626,6 +2637,7 @@ function M.on_tick(a, b)
         if s:find('"phase":"in_game"', 1, true) and s:find('"loading":false', 1, true) then ready = ready + 1
         elseif pc2 and shared.phase == "in_game" then      -- only the streets around player 1 are being fetched: both keep playing
             if not shared.fetching then say("fetching the surroundings") end
+        elseif pc2 and shared.phase == "map_view" and shared.theirs() then shared.takepage("Subway map")      -- their Zoi is at a station and the map asks where to
         else if pc2 then leave("the game is loading"); shared.quick = not shared.lost end; ready = 0 end
         shared.fetching = shared.loading and shared.phase == "in_game"
         if ready > 2 and time > nextfind then nextfind = time + 1; people(); if two then body2 = find(two) end end

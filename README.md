@@ -2,7 +2,7 @@
 
 Split-screen for two players on one PC, each with their own controller, in the same household and the same city.
 
-**Status: work in progress, not released yet.** Tested on one PC only, with inZOI from Steam and simulated Xbox controllers. Played mostly at 2560x1440; the layout was also checked at 1920x1080, 1920x1200 and 2560x1080.
+**Status: early test version (0.1.0).** It was tested on one PC (Ryzen 7 7800X3D, Radeon RX 7900 GRE, 32 GB RAM) with inZOI 20261215.18070.W from Steam and **simulated** Xbox controllers. Nobody has reported on real controllers yet, so please tell us how it goes. Played mostly at 2560x1440, where it ran at about 55 pictures a second; the main screen was also checked at 1920x1080, 1920x1200 and 2560x1080.
 
 ## What it does
 
@@ -85,6 +85,15 @@ The list of buttons fades after about 12 seconds.
 - **Creating a character** is one full screen for player 1. Player 2 joins in the game.
 - **After loading a save** player 2 comes back in by themselves.
 - **Smart Zoi** is off while two people play, and your own setting is kept.
+
+## Known problems
+
+- When the players are far apart, a full-screen menu of player 2 can show a short loading screen, and the panels come back a few seconds later.
+- While player 2 has a full-screen menu open, B on player 1's controller can close it.
+- A stray highlight frame sometimes stays in player 1's menus. X or B makes it go away.
+- PlayStation controllers have not been tried. The signs can be switched by hand.
+- Households with more than three Zois, and working a job with both players, are barely tested.
+- If a controller is unplugged, that half stays on screen. Plug it back in to go on.
 
 ## Something is wrong?
 

@@ -18,6 +18,7 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 - **The game's own commands** (`inzoi.cli.execute("name key=value")`) do most of the gameplay work. The installed game documents them in `BlueClient/Content/Data/CLI`, and its Lua types in `BlueClient/Content/Data/Lua/luals-defs`.
 - **Player 2 is a second local player** with a camera of their own. Their Zoi is not possessed.
 - **Player 2's turn:** for full-screen menus the controllers are swapped with `SetPlayerControllerID` and the menu opens as if player 1 had asked. `shared.turn` is set while that lasts.
+- **Pages opened by an action** (crafting, bouquets): `shared.theirs` decides whether player 2's order opened it, `shared.takepage` hands it to them. The controller must be put on the page's own button after the swap, and `leaf` has to know every kind of list to find that button.
 - **Joining:** `shared.invite` seats a second local player without a picture as soon as a second controller is connected, and `shared.knock` waits for its Menu button. Holding View calls `shared.goodbye`. Loading a save starts the mod anew; the engine's side-by-side setting survives that and tells whether player 2 was in.
 - **After game updates:** `shared.checkup` asks `cli.help` about every command in `Game.lua`. A missing one switches off its part and shows a message. `try(name, f)` does the same for anything that keeps failing for 15 seconds, so wrap new features in `try` with a name players understand. If an engine type disappears, inZOI refuses the whole mod and says so itself.
 - **`shared`** holds state and functions. Lua allows 200 locals per function, so new things go there. Search for a name before using it.
@@ -36,7 +37,7 @@ Split-screen couch co-op for inZOI, written as an ordinary Lua + UI mod. No inje
 ## Facts that save time
 
 - **Places far from player 1:** the contents exist but are hidden (`bHidden`). `shared.empty` and `shared.litfloor` show them, only while player 2 is in.
-- **Camera:** an invisible ball is moved from the Zoi to the camera's place and stops at walls. Building fronts and unvisited floors have no collision, so `shared.harden` and the "gets a shape" part give them one that only the ball meets (channel 7).
+- **Camera:** an invisible ball is moved from the Zoi to the camera's place and stops at walls. Building fronts and unvisited floors have no collision, so `shared.harden` and the "gets a shape" part give them one that only the ball meets (channel 7). Some fronts have nothing behind them the ball could meet: `shared.blocks` hardens every city building the camera would stand in.
 - **Buildings:** `shared.inside_building()` decides whether the camera must stay below the ceiling. Homes are seen from above instead.
 - **Widgets:** the game animates the outer part of messages and lists itself. Move or fade the inner `WidgetTree.RootWidget`.
 - **Screen positions** are written as on a 2560x1440 picture. Divide by `shared.unit()`, and use `shared.mid2` and `shared.quarter` for anything that belongs to the middle or to a half.
