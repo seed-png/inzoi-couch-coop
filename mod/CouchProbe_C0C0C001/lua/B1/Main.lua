@@ -1056,6 +1056,7 @@ function shared.order(bag, target, name)
     local w, id = about(two), two
     local own = w.playing or #w.sent > 0 or (w.waiting or 0) > 0 or w.bag == "" or w.bag:find("RabbitHole") or w.bag:find("^WalkTo")
     w.sent[#w.sent + 1] = bag .. " " .. name
+    shared.ordered = { bag = bag, at = time }
     ask("interaction.execute entity_id=" .. id .. " interaction_bag_id=" .. bag .. " target_entity_id=" .. target, function()
         if not own then say("instead of " .. w.bag); ask("interaction.cancel entity_id=" .. id) end
     end)
@@ -1279,6 +1280,7 @@ local function leaf(p)      -- the exact piece this controller is on
         local function look(c) if not next and c and (c:HasUserFocus(p) or c:HasUserFocusedDescendants(p)) then next = c end end
         if at.WidgetTree then look(at.WidgetTree.RootWidget) end
         if not next and at.GetDisplayedEntryWidgets then local l = at:GetDisplayedEntryWidgets(); for i = 1, l:Length() do look(l:Get(i)) end end
+        if not next and at.GetAllEntries then local l = at:GetAllEntries(); for i = 1, l:Length() do look(l:Get(i)) end end      -- recipes and the like
         if not next and at.GetChildrenCount then for i = 0, at:GetChildrenCount() - 1 do look(at:GetChildAt(i)) end end
         if not next then return at ~= shared.root and at or nil end      -- a text box keeps the focus on an inner part of its own
         at = next
@@ -2033,8 +2035,26 @@ function shared.begin(name, open)
     shared.turn = { name = name, id = two, back = one, open = open, start = time, step = 1, at = time }
     say("player 2 takes over for " .. name)
 end
+-- an action can open a page of the game (flowers, furniture, handicraft): does this one come from player 2's order?
+function shared.theirs()
+    local o = shared.ordered
+    return o ~= nil and (time < o.at + 4 or about(two).bag == o.bag) and not shared.partsoff["Player 2's full-screen menus"]
+end
+function shared.takepage(page)      -- it is open already: only the controllers and the picture change
+    menu = nil; shared.ordered = nil
+    shared.turn = { name = page, id = two, back = one, same = true, open = function() end, start = time, step = 3, at = time, again = time + 1.5, seen = true, last = time }
+    toroot(true)
+    local on = shared.root and leaf(G.GetPlayerController(shared.zoi:GetWorld(), 0))      -- the button the page starts on
+    say("page starts on " .. (on and on:GetName() or "nothing"))
+    leave("player 2 opened " .. page); pads(1)
+    if on then shared.turn.on = on else toroot() end
+end
 function shared.turning()      -- every quarter second while it is player 2's turn
     local t = shared.turn
+    if t.on then      -- a moment after the controllers changed places
+        local on = t.on; t.on = nil
+        try("page focus", function() if on:IsValid() then on:SetUserFocus(G.GetPlayerController(shared.zoi:GetWorld(), 0)); shared.on = nil end end)
+    end
     if t.step == 1 then
         leave("player 2 opens " .. t.name); pads(1)
         if t.name == "Map" or t.name == "Build mode" or t.name == "Game menu" then t.same = true      -- the same for the whole family: no need to switch (and load) to where player 2 is
@@ -2615,7 +2635,9 @@ function M.on_tick(a, b)
             if shared.phase == "in_game" then a, b, c = big() end
             shared.big = c
             if (b == "Smartphone") ~= (shared.phone == true) then shared.phone = b == "Smartphone"; paint(pc2 ~= nil) end      -- player 1's phone covers their panel
-            if shared.big and pc2 then leave("player 1 opened " .. shared.big) end
+            if shared.big and pc2 then
+                if shared.theirs() then shared.takepage(shared.big) else leave("player 1 opened " .. shared.big) end
+            end
             if ready >= (shared.quick and 2 or 12) and #family > 0 and not pc2 and not refused and not shared.big and not shared.goback then
                 if shared.here then join() else try("invitation", shared.invite) end
             end
