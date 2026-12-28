@@ -74,6 +74,11 @@
     text('hubname', m.title); text('hubpick', m.rows[m.at] || '');
   }
   function draw(d) {
+    var n = d.news; show('news', !!n);
+    if (n) {
+      text('newswhat', n.stuck ? 'This version of inZOI changed something that two players need, so player 2 cannot join. Your game itself is fine.' : 'This version of inZOI changed something. Switched off for now: ' + n.text + '. Everything else keeps working.');
+      text('newswhere', n.report); text('newsversion', 'Please include: game version ' + n.version + (n.stuck ? ', ' + n.text : ''));
+    }
     show('undo', d.undo); el('join').style.display = d.join ? 'flex' : 'none';
     show('half', d.on); show('left', d.on && !d.phone); show('right', d.on); show('place', d.on); show('place1', d.on); show('frame1', d.on && d.map1); show('frame2', d.on && d.map2); if (!d.on) { joined = false; return; }
     text('place', d.place || ''); text('place1', d.place1 || '');

@@ -14,16 +14,47 @@ local refused = false
 local tick = 0
 
 local function say(s) print("[couch] " .. s) end
+-- A part that keeps failing for 15 seconds without ever working is switched off until the next save is loaded, and the players are told.
+local bad = {}
 local function try(name, f)
+    local b = bad[name]
+    if b and b.off then return nil end
     local ok, r = pcall(f)
-    if not ok then say(name .. " FAILED " .. tostring(r)); return nil end
-    return r
+    if ok then bad[name] = nil; return r end
+    if not b then b = { n = 0, since = time }; bad[name] = b; say(name .. " FAILED " .. tostring(r)) end
+    b.n = b.n + 1
+    if b.n >= 25 and time > b.since + 15 then b.off = true; say(name .. " is switched off after " .. b.n .. " tries"); shared.broke(name, false) end
+    return nil
+end
+local game = require("Game")
+shared.nocmd, shared.partsoff = {}, {}      -- game commands that are gone, and the parts of the mod that are off because of it
+function shared.broke(what, all)       -- all: two players cannot play at all
+    shared.partsoff[what] = true
+    local list = {}
+    for k in pairs(shared.partsoff) do list[#list + 1] = k end
+    table.sort(list)
+    shared.nogo = shared.nogo or all
+    shared.notice = { rest = 40, stuck = shared.nogo, text = table.concat(list, ", ") }
+    say("no longer fits the game: " .. shared.notice.text)
+end
+function shared.checkup()
+    if shared.gamebuild then return end
+    local _, _, i = inzoi.cli.execute("system.get_info")
+    shared.gamebuild = (i or ""):match('"game_version":"([^"]*)"') or "unknown"
+    for _, part in ipairs(game.commands) do
+        for k = 3, #part do
+            local ok, m = inzoi.cli.execute("cli.help command=" .. part[k])
+            if not ok and tostring(m):find("Unknown command", 1, true) then shared.nocmd[part[k]] = true; shared.broke(part[1], part[2]) end
+        end
+    end
+    say("checked the game " .. shared.gamebuild .. " (played on " .. game.tested .. "): " .. (shared.notice and "NOT all there" or "all there"))
 end
 -- commands of the simulation side go through a Zoi's script there; the answer comes a moment later
 shared.paint = function() end
 local waiting, count = {}, 0
 local function ask(line, f, whom)      -- whom: the Zoi that answers, player 1's unless told otherwise
     if not one then return end
+    if shared.nocmd[line:match("^%S+")] then if f then try(line, function() f(nil) end) end return end
     count = count + 1
     waiting[count] = { f = f, line = line }
     inzoi.message.send_to_sim(one, "couch_ask", count .. " " .. (whom and "@" .. whom .. " " or "") .. line)
@@ -774,20 +805,24 @@ end
 function shared.invite()
     local w = shared.zoi and shared.zoi:GetWorld()
     if not w then return end
+    if shared.nogo then return end
     if shared.here == nil then      -- after another save was loaded: whoever played before still does
-        local ok, on = pcall(function() return G.GetPlayerController(w, 1) ~= nil and not G.IsSplitscreenForceDisabled(w) end)
-        shared.here = ok and on
+        -- loading a save starts this mod anew, but the engine keeps the side-by-side setting that only joining sets
+        local ok, on = pcall(function() return UE.UGameMapsSettings.GetGameMapsSettings().TwoPlayerSplitscreenLayout == 1 end)
+        shared.here = ok and on and shared.pads() > 1
         if shared.here then say("player 2 was in before"); return end
     end
     if not shared.waits then
         if time < (shared.padsat or 0) then return end
         shared.padsat = time + 2
         if #family < 2 or shared.pads() < 2 then return end
+        shared.checkup()
+        if shared.nogo then return end
         G.SetForceDisableSplitscreen(w, true)
         shared.waits = shared.seat(w)
         if not shared.waits then return end
         pcall(function() shared.waits.bEnableStreamingSource = false end)
-        shared.asking = time + 15; shared.paint(false); say("waiting for player 2's Menu button")
+        shared.asking = time + 20; shared.paint(false); say("waiting for player 2's Menu button")
     end
     if shared.asking then if time > shared.asking then shared.asking = nil end; shared.paint(false) end      -- again and again: the page may not be there yet
 end
@@ -796,6 +831,8 @@ function shared.knock()      -- every picture, so that no press is lost
     if not ok then shared.waits = nil elseif hit then shared.here, shared.waits, shared.asking = true, nil, nil; shared.quick = true; say("player 2 wants in") end
 end
 local function join()
+    shared.checkup()
+    if shared.nogo then return end
     world = shared.zoi and try("world", function() return shared.zoi:GetWorld() end)
     if not world then return end
     local id = two and two ~= one and two or nextzoi(one)
@@ -855,6 +892,7 @@ local function leave(why)
 end
 
 function shared.goodbye()
+    try("side by side", function() UE.UGameMapsSettings.GetGameMapsSettings().TwoPlayerSplitscreenLayout = 0 end)
     leave("they held View"); shared.smart(false); shared.quick = true
 end
 
@@ -880,6 +918,9 @@ end
 local function paint(on)
     if not one then return end
     local o = { '{"on":' .. tostring(on) .. ',"join":' .. tostring(not on and shared.asking ~= nil) .. ',"undo":' .. tostring(shared.building == true) }
+    if shared.notice then
+        o[#o + 1] = '"news":{"stuck":' .. tostring(shared.notice.stuck == true) .. ',"text":' .. q(shared.notice.text) .. ',"report":' .. q(game.report) .. ',"version":' .. q(shared.gamebuild or "unknown") .. "}"
+    end
     if on then
         o[#o + 1] = '"yback":' .. tostring(shared.p1menu == true) .. ',"phone":' .. tostring(shared.phone == true) .. ',"card":' .. tostring(shared.card ~= nil) .. ',"left":' .. panel(one) .. ',"right":' .. panel(two) .. ',"aim":' .. tostring(free ~= nil) .. ',"place":' .. q(shared.places and shared.places[two] or "") .. ',"place1":' .. q(shared.places and shared.places[one] or "") .. ',"map1":' .. tostring(MAP2) .. ',"map2":' .. tostring(MAP2 and not shared.nomap)
         local gone = false      -- their Zoi is inside a place nobody can look into: say so instead of showing an empty street
@@ -1967,7 +2008,7 @@ function shared.classtick()      -- fills the panel, closes the game's list agai
     list:SetVisibility(1)      -- its frames show even at no opacity
 end
 function shared.begin(name, open)
-    if shared.turn then return end
+    if shared.turn or shared.partsoff[name] or shared.partsoff["Player 2's full-screen menus"] then return end
     menu = nil
     shared.turn = { name = name, id = two, back = one, open = open, start = time, step = 1, at = time }
     say("player 2 takes over for " .. name)
@@ -2498,6 +2539,11 @@ function M.on_tick(a, b)
     if shared.waits and not pc2 then shared.knock() end
     if time > nextlook then
         nextlook = time + 0.25
+        if shared.notice and one then      -- counts only while somebody can see it
+            shared.notice.rest = shared.notice.rest - 0.25
+            if shared.notice.rest <= 0 then shared.notice = nil end
+            if not pc2 or not shared.notice then shared.paint(pc2 ~= nil) end
+        end
         if shared.alive then shared.alive() end
         local _, _, s = inzoi.cli.execute("game.get_state")
         s = s or ""
