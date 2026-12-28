@@ -221,7 +221,7 @@ local PLACE = {   -- the map first: smaller, in the corner
     -- name = { scale, point it is measured from (x, y), where that point goes (x, y) }
     WBP_PlayerInfo = { 0.8, 1138, 1412, 24, 1180 }, WBP_HUD_Autonomy = { 0.64, 918, 1045, 291, 1197 },
     WBP_PlayerProfile = { 0.8, 2307, 1412, 1280, 1412 },
-    WBP_PlayerChangeWidget = { 1, 2490, 0, 1280, 0 }, BW_WBP_GalleryButton_1 = { 0.75, 2560, 0, 1800, 8 },      -- beside the bar at the top, not on it
+    WBP_PlayerChangeWidget = { 1, 2490, 0, 1280, 0 }, BW_WBP_GalleryButton_1 = { 0.75, 2560, 0, 1745, 8 },      -- beside the bar at the top, not on it
     WBP_TimeController = { 0.75, 253, 1275, 1280, 96 },
     WBP_HUD_RelationshipList = { 0.84, 2520, 325, 1232, 290 },      -- player 1's people
     WBP_Bag = { 1, 1565, 1115, 1225, 1120 },      -- player 1's bag, else across the middle
