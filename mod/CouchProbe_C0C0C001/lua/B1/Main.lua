@@ -13,7 +13,9 @@ local held, made = {}, {}
 local refused = false
 local tick = 0
 
-local function say(s) print("[couch] " .. s) end
+local game = require("Game")
+-- the game's log is inzoi_lua.log; without game.log only trouble is written there
+local function say(s) if game.log or s:find("FAILED", 1, true) or s:find("switched off", 1, true) or s:find("no longer fits", 1, true) or s:find("checked the game", 1, true) then print("[couch] " .. s) end end
 -- A part that keeps failing for 15 seconds without ever working is switched off until the next save is loaded, and the players are told.
 local bad = {}
 local function try(name, f)
@@ -26,7 +28,6 @@ local function try(name, f)
     if b.n >= 25 and time > b.since + 15 then b.off = true; say(name .. " is switched off after " .. b.n .. " tries"); shared.broke(name, false) end
     return nil
 end
-local game = require("Game")
 shared.nocmd, shared.partsoff = {}, {}      -- game commands that are gone, and the parts of the mod that are off because of it
 function shared.broke(what, all)       -- all: two players cannot play at all
     shared.partsoff[what] = true
@@ -917,7 +918,7 @@ local function panel(id)
 end
 local function paint(on)
     if not one then return end
-    local o = { '{"on":' .. tostring(on) .. ',"join":' .. tostring(not on and shared.asking ~= nil) .. ',"undo":' .. tostring(shared.building == true) }
+    local o = { '{"on":' .. tostring(on) .. ',"join":' .. tostring(not on and shared.asking ~= nil) .. ',"undo":' .. tostring(shared.building == true) .. ',"flip":' .. (shared.flip or 0) }
     if shared.notice then
         o[#o + 1] = '"news":{"stuck":' .. tostring(shared.notice.stuck == true) .. ',"text":' .. q(shared.notice.text) .. ',"report":' .. q(game.report) .. ',"version":' .. q(shared.gamebuild or "unknown") .. "}"
     end
@@ -940,7 +941,7 @@ local function paint(on)
             o[#o + 1] = '"menu":{"title":' .. q(menu.title) .. ',"wheel":' .. tostring(menu.wheel == true) .. ',"at":' .. menu.at - first .. ',"count":' .. q(count) .. ',"rows":[' .. table.concat(t, ",") .. "]}"
             keys = '["A","Choose"],["B","Back"]'
         else
-            keys = '["A","Actions"],["X","Cancel action"],["Y","My Zoi"],["▼","Personal actions"],["▲","Phone"],["◄ ►","Game speed"],["LB","Next Zoi"],["≡","Game menu"],["View","Hold to leave"]' .. (MAP2 and ',["View","Map"]' or "") .. (free and ',["RS","Back to my Zoi"]' or "")
+            keys = '["A","Actions"],["X","Cancel action"],["Y","My Zoi"],["▼","Personal actions"],["▲","Phone"],["◄ ►","Game speed"],["LB","Next Zoi"],["≡","Game menu"],["View","Hold to leave"],["LS","Hold for PlayStation/Xbox signs"]' .. (MAP2 and ',["View","Map"]' or "") .. (free and ',["RS","Back to my Zoi"]' or "")
         end
         o[#o + 1] = '"keys":[' .. keys .. "]"
     end
@@ -2303,6 +2304,10 @@ local function play(dt)
             shared.bye = shared.bye or time
             if time > shared.bye + 1 then shared.bye, shared.here = nil, false; shared.goodbye(); return end
         else shared.bye = nil end
+        if down("Gamepad_LeftThumbstick") then      -- held: other button signs. A mod cannot see which kind of controller it is; the page remembers the choice.
+            shared.flipat = shared.flipat or time
+            if shared.flipat > 0 and time > shared.flipat + 1 then shared.flipat = -1; shared.flip = (shared.flip or 0) + 1; paint(true); say("other button signs") end
+        else shared.flipat = nil end
         if pressed("Gamepad_LeftShoulder") then take(nextzoi(two)); facts(); paint(true) end
         if pressed("Gamepad_RightThumbstick") then free = nil end
         if pressed("Gamepad_DPad_Right") then shared.speed(1) end

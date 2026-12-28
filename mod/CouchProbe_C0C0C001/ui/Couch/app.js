@@ -73,7 +73,24 @@
     el('slices').innerHTML = '<svg viewBox="0 0 500 500"><circle cx="250" cy="250" r="110" fill="rgba(28,32,38,0.82)"/>' + out + '</svg>';
     text('hubname', m.title); text('hubpick', m.rows[m.at] || '');
   }
+  // Xbox signs, and what a PlayStation controller calls the same button
+  var PADS = [['A', '\u00D7'], ['B', '\u25CB'], ['X', '\u25A1'], ['Y', '\u25B3'], ['LB', 'L1'], ['RB', 'R1'], ['LT', 'L2'], ['RT', 'R2'], ['LS', 'L3'], ['RS', 'R3'], ['View', 'Create']];
+  var ps = false, flips;
+  try { ps = window.localStorage.getItem('couch-signs') === 'ps'; } catch (e) { /* not remembered then */ }
+  function signs() {
+    var all = document.querySelectorAll('.sign, .cap');
+    for (var i = 0; i < all.length; i++) {
+      for (var k = 0; k < PADS.length; k++) {
+        if (all[i].textContent === PADS[k][ps ? 0 : 1]) { all[i].textContent = PADS[k][ps ? 1 : 0]; break; }
+      }
+    }
+  }
   function draw(d) {
+    if (flips !== undefined && d.flip !== flips && d.flip) { ps = !ps; show('keys', true); setTimeout(function () { show('keys', false); }, 6000); try { window.localStorage.setItem('couch-signs', ps ? 'ps' : 'xbox'); } catch (e) { /* only until the game closes */ } }
+    flips = d.flip;
+    paint(d); signs();
+  }
+  function paint(d) {
     var n = d.news; show('news', !!n);
     if (n) {
       text('newswhat', n.stuck ? 'This version of inZOI changed something that two players need, so player 2 cannot join. Your game itself is fine.' : 'This version of inZOI changed something. Switched off for now: ' + n.text + '. Everything else keeps working.');

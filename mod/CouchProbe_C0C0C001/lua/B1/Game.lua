@@ -4,6 +4,7 @@
 return {
     report = "github.com/seed-png/inzoi-couch-coop/issues",
     tested = "20261215.18070.W",      -- the game version this was last played on
+    log = true,      -- write every step to the log (for working on the mod; off in releases)
     -- part of the mod (as the players read it), must it work for two players at all, the game commands it needs
     commands = {
         { "Joining", true, "game.get_state", "household.get_members", "world.get_loaded_sites", "entity.scan_objects" },

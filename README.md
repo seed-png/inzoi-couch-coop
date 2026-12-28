@@ -73,6 +73,7 @@ These are the game's own controls.
 | D-pad left / right | Game speed |
 | Menu | Join. Once you are in: game menu |
 | View, held for a second | Leave. Player 1 gets the whole screen back; press Menu to join again |
+| Left stick press, held for a second | Switch the signs on screen between Xbox and PlayStation (remembered) |
 
 The list of buttons fades after about 12 seconds.
 
@@ -82,6 +83,7 @@ The list of buttons fades after about 12 seconds.
 - **While player 1 has a game menu open,** the game keeps B and the D-pad for itself. Player 2 can use Y to go back instead.
 - **At school or work** the panel says where your Zoi is. You can still plan actions, or press LB to play someone else.
 - **Creating a character** is one full screen for player 1. Player 2 joins in the game.
+- **After loading a save** player 2 comes back in by themselves.
 - **Smart Zoi** is off while two people play, and your own setting is kept.
 
 ## Something is wrong?
